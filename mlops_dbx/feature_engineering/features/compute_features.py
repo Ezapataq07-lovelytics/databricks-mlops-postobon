@@ -240,6 +240,23 @@ def compute_features_fn(df_raw: DataFrame) -> DataFrame:
         )
     )
 
+
+    df = df.withColumn(
+        "num_services_total",
+        (
+            F.col("phone_service_flag") + F.col("has_internet") + F.col("addon_services_cnt")
+        ).cast("int"),
+    )
+    df = df.withColumn(
+        "charge_per_service",
+        (
+            F.col("monthly_charges") / F.when(F.col("num_services_total") > 0, F.col("num_services_total")).otherwise(F.lit(1))
+        ).cast("double"),
+    )
+
+   
+
+
     # --------------------------
     # 5) Final selection (Feature Store friendly)
     # --------------------------
@@ -296,6 +313,8 @@ def compute_features_fn(df_raw: DataFrame) -> DataFrame:
         "avg_monthly_charge_lifetime",
         "is_total_charges_missing",
         "abs_charges_gap",
+        "charge_per_service",
+        "num_services_total",
     ]
 
     return df.select(*feature_cols)
